@@ -1,0 +1,59 @@
+volumes:
+  data-as576-230489-v14:
+    name: data-as576-230489-v14
+
+networks:
+  net-as576-230489-v14:
+    name: net-as576-230489-v14
+    driver: bridge
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: db-as576-230489-v14
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: app_230489_v14
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_pass
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app_user"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - data-as576-230489-v14:/var/lib/postgresql/data
+    networks:
+      - net-as576-230489-v14
+    labels:
+      org.bstu.owner: "gSiarhei-0788"
+      org.bstu.student.slug: "as576-230489-v14"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: Siarhei-0788/lab1-v14:stu-230489-v14
+    container_name: app-as576-230489-v14
+    restart: unless-stopped
+    environment:
+      STU_ID: "230489"
+      STU_GROUP: "АС-576"
+      STU_VARIANT: "14"
+      APP_PORT: "9062"
+      APP_HOST: "0.0.0.0"
+      DATABASE_URL: postgresql://app_user:app_pass@db:5432/app_230489_v14
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "9062:9062"
+    networks:
+      - net-as576-230489-v14
+    labels:
+      org.bstu.owner: "Siarhei-0788"
+      org.bstu.student.slug: "as576-230489-v14"
+    # Базовые security-настройки (опционально, но полезно):
+    read_only: true
+    tmpfs:
+      - /tmp
